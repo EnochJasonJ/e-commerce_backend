@@ -1,0 +1,137 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User{
+  id Int @id @default(autoincrement())
+  name String
+  email String @unique
+  password String
+  role Role @default(CUSTOMER)
+
+  orders Order[]
+  reviews Review[]
+  cart Cart?
+  createdAt DateTime @default(now())
+  lastModified DateTime @updatedAt
+}
+
+model Product{
+  id Int @id @default(autoincrement())
+  name String
+  description String
+  price Decimal
+  stock Int
+  ratings Float @default(0)
+  categoryId Int?
+  category Category? @relation(fields: [categoryId], references: [id])
+  createdAt DateTime @default(now())
+  lastModified DateTime @updatedAt
+
+  reviews Review[]
+  orderItems OrderItem[]
+  cartItems CartItem[]
+
+  @@index([name])
+  @@index([categoryId])
+  @@index([price])
+}
+
+model Category{
+  id Int @id @default(autoincrement())
+  name String @unique
+  createdAt DateTime @default(now())
+  lastModified DateTime @updatedAt
+
+  products Product[]
+}
+
+model Order{
+  id Int @id @default(autoincrement())
+  userId Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  totalAmount Decimal
+  status OrderStatus @default(PENDING)
+  orderItems OrderItem[]
+  createdAt DateTime @default(now())
+  lastModified DateTime @updatedAt
+}
+
+model OrderItem{
+  id Int @id @default(autoincrement())
+  orderId Int
+  productId Int
+
+  quantity Int
+  price Decimal
+  createdAt DateTime @default(now())
+  lastModified DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model Cart{
+  id Int @id @default(autoincrement())
+  userId Int @unique
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  lastModified DateTime @updatedAt
+
+  items CartItem[]
+}
+
+model CartItem{
+  id Int @id @default(autoincrement())
+  cartId Int
+  productId Int
+  quantity Int
+  createdAt DateTime @default(now())
+  lastModified DateTime @updatedAt
+
+  cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId,productId])
+}
+
+model Review{
+  id Int @id @default(autoincrement())
+  comment String
+  rating Float
+  userId Int
+  productId Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  lastModified DateTime @updatedAt
+}
+
+enum Role{
+  ADMIN
+  SELLER
+  CUSTOMER
+}
+
+enum OrderStatus{
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+
